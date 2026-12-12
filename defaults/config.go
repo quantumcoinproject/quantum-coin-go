@@ -338,7 +338,7 @@ var mainnetPosConfig = ProofOfStakeConfig{
 	GranularBlockTimeStartBlock: 5319268,
 	BlockTimeGranularity:        6,
 
-	ConsensusMalleabilityV1StartBlock: 0,
+	ConsensusMalleabilityV1StartBlock: ^uint64(0),
 
 	UpstreamConsensusFixesV1StartBlock: 5319269,
 

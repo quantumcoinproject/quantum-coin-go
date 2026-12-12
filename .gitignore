@@ -58,4 +58,4 @@ templibs/
 **/*_TTrace_*.bin
 .cursor
 /docs
-docs
+docs"build/" 
