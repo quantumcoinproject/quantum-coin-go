@@ -31,6 +31,7 @@ import (
 	"github.com/quantumcoinproject/quantum-coin-go/crypto/signaturealgorithm"
 	"github.com/quantumcoinproject/quantum-coin-go/defaults"
 	"github.com/quantumcoinproject/quantum-coin-go/params"
+	"github.com/quantumcoinproject/quantum-coin-go/systemcontracts/conversion"
 )
 
 // These tests exercise the two-pass (gas-tip) executor in ProcessTransactions directly, without a
@@ -344,5 +345,41 @@ func TestProcessTransactionsMixedFeeCharging(t *testing.T) {
 	wantDyn := new(big.Int).Mul(new(big.Int).Add(spDynBaseFee(), big.NewInt(tip)), new(big.Int).SetUint64(spGas))
 	if dynSpent.Cmp(wantDyn) != 0 {
 		t.Fatalf("dynamic-fee tx spent %v, want base+tip %v", dynSpent, wantDyn)
+	}
+}
+
+// TestApplyTransactionConversionTxnBlocked: a txn to the conversion contract executes up to and
+// including ConversionTxnLastBlockNumber and is rejected (lands in errorTransactions) after it.
+func TestApplyTransactionConversionTxnBlocked(t *testing.T) {
+	orig := defaults.DefaultConfig.ConversionTxnLastBlockNumber
+	defer func() { defaults.DefaultConfig.ConversionTxnLastBlockNumber = orig }()
+
+	blockNum := spPostForkBlock()
+	signer := spSigner(blockNum)
+
+	run := func(lastBlock uint64) (types.Transactions, types.Transactions) {
+		defaults.DefaultConfig.ConversionTxnLastBlockNumber = lastBlock
+		statedb := spNewState(t)
+		key, from := spNewAccount(t)
+		spFund(statedb, from)
+		tx := spSignDyn(t, signer, key, 0, conversion.CONVERSION_CONTRACT_ADDRESS, 100)
+		wantGasUsed := uint64(0)
+		if blockNum <= lastBlock {
+			wantGasUsed = spGas
+		}
+		passed, errored, err := spRun(t, statedb, blockNum, 84000, wantGasUsed, []*types.Transaction{tx})
+		if err != nil {
+			t.Fatalf("lastBlock %d: unexpected error: %v", lastBlock, err)
+		}
+		return passed, errored
+	}
+
+	// Block is exactly the last allowed block: still accepted.
+	if passed, errored := run(blockNum); len(passed) != 1 || len(errored) != 0 {
+		t.Fatalf("at last block: passed=%d errored=%d, want 1 and 0", len(passed), len(errored))
+	}
+	// Block is one past the last allowed block: rejected.
+	if passed, errored := run(blockNum - 1); len(passed) != 0 || len(errored) != 1 {
+		t.Fatalf("after last block: passed=%d errored=%d, want 0 and 1", len(passed), len(errored))
 	}
 }

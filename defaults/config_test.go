@@ -130,3 +130,14 @@ func TestGasV3Schedule(t *testing.T) {
 		})
 	}
 }
+
+// TestConversionTxnLastBlockNumberSchedule freezes ConversionTxnLastBlockNumber: mainnet is 10 blocks
+// after the last conversion txn (block 2143470); devnet never accepted conversion txns.
+func TestConversionTxnLastBlockNumberSchedule(t *testing.T) {
+	if got := MainnetConfig.ConversionTxnLastBlockNumber; got != 2143480 {
+		t.Errorf("mainnet ConversionTxnLastBlockNumber: got %d, want 2143480 (must never change: consensus replay)", got)
+	}
+	if got := DevnetConfig.ConversionTxnLastBlockNumber; got != 0 {
+		t.Errorf("devnet ConversionTxnLastBlockNumber: got %d, want 0", got)
+	}
+}

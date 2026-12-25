@@ -279,7 +279,12 @@ type Config struct {
 	ValidateSigPubStartTime     int64
 	TxnStartAllowedTime         int64
 	ConversionTxnLastTime       int64
-	KemSwitchTime               int64
+	// ConversionTxnLastBlockNumber: the last block in which a transaction sent to the
+	// conversion contract (0x...2000) is accepted. In any later block it is rejected at
+	// consensus (core.ApplyTransaction),
+	// not just by the tx pool. Consensus-affecting: must never change.
+	ConversionTxnLastBlockNumber uint64
+	KemSwitchTime                int64
 }
 
 var mainnetPosConfig = ProofOfStakeConfig{
@@ -433,7 +438,12 @@ var MainnetConfig = &Config{
 	ValidateSigPubStartTime:     int64(1769904000), //Feb 1, 2026 12:00:00 AM
 	TxnStartAllowedTime:         int64(1713052800), //April 14th, 2024
 	ConversionTxnLastTime:       int64(1744675199), //April 14th, 2025, 11:59:59 PM UTC
-	KemSwitchTime:               int64(1799229600), //Jan 06, 2027 10:00:00 AM UTC
+	// The last mainnet transaction to the conversion contract was
+	// 0xaa415c871e4e36cd49fec37c7bed3a01e18c9984765fa58554430f8211c1eb03 in block 2143470
+	// (April 14th, 2025, 3:48:06 PM UTC); 200 conversion txns in total, none later.
+	// The last block number is set 10 blocks after it; conversion txns in later blocks are rejected.
+	ConversionTxnLastBlockNumber: uint64(2143480),
+	KemSwitchTime:                int64(1799229600), //Jan 06, 2027 10:00:00 AM UTC
 }
 
 var DevnetConfig = &Config{
@@ -457,7 +467,9 @@ var DevnetConfig = &Config{
 	ValidateSigPubStartTime:     int64(1769904000), //Feb 1, 2026 12:00:00 AM
 	TxnStartAllowedTime:         int64(1713052800), //April 14th, 2024
 	ConversionTxnLastTime:       int64(1744675199), //April 14th, 2025, 11:59:59 PM UTC
-	KemSwitchTime:               int64(1713052800), //April 14th, 2025, 11:59:59 PM UTC
+	// Devnet tx pools have always rejected conversion txns, so devnet chains contain none.
+	ConversionTxnLastBlockNumber: uint64(0),
+	KemSwitchTime:                int64(1713052800), //April 14th, 2025, 11:59:59 PM UTC
 }
 
 var DefaultConfig = MainnetConfig

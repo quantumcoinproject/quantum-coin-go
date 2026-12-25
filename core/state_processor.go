@@ -38,6 +38,10 @@ import (
 	"github.com/quantumcoinproject/quantum-coin-go/params"
 )
 
+// ErrConversionTxnNotAllowed is returned for a txn sent to the conversion contract in a block
+// after defaults.DefaultConfig.ConversionTxnLastBlockNumber.
+var ErrConversionTxnNotAllowed = errors.New("conversion txn not allowed")
+
 // StateProcessor is a basic Processor, which takes care of transitioning
 // state from one point to another.
 //
@@ -200,6 +204,12 @@ func ApplyTransaction(config *params.ChainConfig, bc ChainContext, gp *GasPool, 
 	} else if compatible == false {
 		log.Warn("ApplyTransaction compatible false", "error", err, "currentBlockNumber", blockNumber)
 		return nil, errors.New("tx signature type is not allowed")
+	}
+
+	//Conversions are closed: reject any txn to the conversion contract at consensus level.
+	if tx.To().IsEqualTo(conversion.CONVERSION_CONTRACT_ADDRESS) && blockNumber > defaults.DefaultConfig.ConversionTxnLastBlockNumber {
+		log.Debug("ApplyTransaction conversion txn not allowed", "tx", tx.Hash().Hex(), "currentBlockNumber", blockNumber)
+		return nil, ErrConversionTxnNotAllowed
 	}
 
 	isGasExemptTxn := false
