@@ -141,3 +141,42 @@ func TestConversionTxnLastBlockNumberSchedule(t *testing.T) {
 		t.Errorf("devnet ConversionTxnLastBlockNumber: got %d, want 0", got)
 	}
 }
+
+// TestMainnetBlockCheckpoints freezes the published mainnet checkpoints: ascending, the
+// mainnet genesis first, and both conversion closing heights (last conversion block and
+// ConversionTxnLastBlockNumber) included. Devnet has none.
+func TestMainnetBlockCheckpoints(t *testing.T) {
+	want := map[uint64]string{
+		0:       "0x2c8127f13d50434052128a88c9c9f79a27d44a1145e51f6fd250b6e247369e99",
+		100:     "0x859c77e69e57d5a41fbfdc586a0cb1ce68aafb3573d77d69392e137047207c69",
+		1000:    "0x21b023efa2f12b2ae66e7e095c3df803b6eeba013ae4b382d9bef8d7df5e2978",
+		10000:   "0x52caa8c4aa7427336ef3a12236ada2ed9ad10e44c50a347d45189d8b2c2a0dc7",
+		100000:  "0x61179ec9a6219cd4095318b3aeff68e386b4776d6a56d05ec50cdb741f2d15d1",
+		1000000: "0x0d3c8a4caadc1960d0e9177fa0da40fab832004e1d7b361bc4847a02e08ed888",
+		2143470: "0xd74a433e4a1c09a9c955a6bbee34e57b410285e4db65cefc22658fc06015478b",
+		2143480: "0x3af0f81f2379132daf3302a292b0e606dda20122310ccec2c23f1947b1bfd159",
+		5000000: "0x4a245e676693c8dd340ef3caf1cc07573989b1c223726a8fa898d0549b6c2b5b",
+	}
+	cps := MainnetConfig.BlockCheckpoints
+	if len(cps) != len(want) {
+		t.Fatalf("mainnet checkpoints: got %d, want %d", len(cps), len(want))
+	}
+	for i, cp := range cps {
+		if i > 0 && cp.Number <= cps[i-1].Number {
+			t.Errorf("checkpoints not ascending at %d", cp.Number)
+		}
+		if w, ok := want[cp.Number]; !ok || cp.Hash.Hex() != w {
+			t.Errorf("checkpoint %d: got %s, want %s", cp.Number, cp.Hash.Hex(), w)
+		}
+	}
+	last := MainnetConfig.ConversionTxnLastBlockNumber
+	if _, ok := want[last]; !ok {
+		t.Errorf("ConversionTxnLastBlockNumber %d has no checkpoint", last)
+	}
+	if _, ok := want[last-10]; !ok {
+		t.Errorf("last conversion block %d has no checkpoint", last-10)
+	}
+	if len(DevnetConfig.BlockCheckpoints) != 0 {
+		t.Errorf("devnet checkpoints: got %d, want 0", len(DevnetConfig.BlockCheckpoints))
+	}
+}

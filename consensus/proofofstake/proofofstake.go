@@ -89,6 +89,10 @@ var (
 
 	errInvalidNonce = errors.New("invalid nonce")
 
+	// errCheckpointMismatch is returned when a header at a published checkpoint height
+	// (defaults.DefaultConfig.BlockCheckpoints) does not have the published hash.
+	errCheckpointMismatch = errors.New("block hash does not match checkpoint")
+
 	errInvalidGasLimit = errors.New("invalid gas limit")
 
 	// errInvalidAuthor is returned if a block's Author header field is non-zero.
@@ -378,6 +382,26 @@ func (c *ProofOfStake) VerifyHeaders(chain consensus.ChainHeaderReader, headers 
 	return abort, results
 }
 
+// verifyBlockCheckpoint rejects a header at a checkpoint height whose hash is not the
+// published one. It applies only when the local genesis matches the block 0 checkpoint.
+func verifyBlockCheckpoint(chain consensus.ChainHeaderReader, header *types.Header, number uint64) error {
+	want, ok := defaults.GetBlockCheckpoint(number)
+	if !ok || number == 0 {
+		return nil
+	}
+	if genesisWant, ok := defaults.GetBlockCheckpoint(0); ok {
+		genesis := chain.GetHeaderByNumber(0)
+		if genesis == nil || genesis.Hash() != genesisWant {
+			return nil
+		}
+	}
+	if header.Hash() != want {
+		log.Error("verifyBlockCheckpoint mismatch", "number", number, "hash", header.Hash(), "want", want)
+		return errCheckpointMismatch
+	}
+	return nil
+}
+
 // verifyHeader checks whether a header conforms to the consensus rules.The
 // caller may optionally pass in a batch of parents (ascending order) to avoid
 // looking those up from the database. This is useful for concurrently verifying
@@ -407,6 +431,10 @@ func (c *ProofOfStake) verifyHeader(chain consensus.ChainHeaderReader, header *t
 
 	if header.Nonce.Uint64() != 0 {
 		return errInvalidNonce
+	}
+
+	if err := verifyBlockCheckpoint(chain, header, number); err != nil {
+		return err
 	}
 
 	// The Author header field is part of the block hash but is never set by honest
