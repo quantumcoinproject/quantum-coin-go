@@ -811,6 +811,7 @@ func TestPacketHandler_basic_various_blocks(t *testing.T) {
 		{"SigAlgSwitchBlock", defaults.DefaultConfig.PosConfig.SigAlgSwitchBlock},
 		{"DeepCheckStartBlock", defaults.DefaultConfig.DeepCheckStartBlock},
 		{"GasPriceStartBlock", defaults.DefaultConfig.GasPriceStartBlock},
+		{"ConversionTxnLastBlockNumber", defaults.DefaultConfig.ConversionTxnLastBlockNumber},
 		{"DynamicFeeTxStartBlock", defaults.DefaultConfig.PosConfig.DynamicFeeTxStartBlock},
 		{"SkipProposerStartBlock", defaults.DefaultConfig.PosConfig.SkipProposerStartBlock},
 		{"SkipProposerEndBlock", defaults.DefaultConfig.PosConfig.SkipProposerEndBlock},
