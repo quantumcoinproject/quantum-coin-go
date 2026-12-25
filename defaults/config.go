@@ -6,6 +6,7 @@ import (
 	"math/big"
 	"os"
 
+	"github.com/quantumcoinproject/quantum-coin-go/common"
 	"github.com/quantumcoinproject/quantum-coin-go/log"
 	"github.com/quantumcoinproject/quantum-coin-go/params"
 )
@@ -285,6 +286,44 @@ type Config struct {
 	// not just by the tx pool. Consensus-affecting: must never change.
 	ConversionTxnLastBlockNumber uint64
 	KemSwitchTime                int64
+	// BlockCheckpoints are published (number, hash) pairs; a header at a checkpoint
+	// height whose hash differs is rejected at header verification. Enforced only on
+	// the chain whose genesis hash matches the checkpoint at block 0, so other chains
+	// (tests, private networks) built from the same config are unaffected.
+	BlockCheckpoints []BlockCheckpoint
+}
+
+// BlockCheckpoint is a published, independently verifiable block hash at a height.
+type BlockCheckpoint struct {
+	Number uint64
+	Hash   common.Hash
+}
+
+// mainnetBlockCheckpoints can be checked independently by syncing from genesis and
+// comparing. Keep in ascending order; entries must never change.
+var mainnetBlockCheckpoints = []BlockCheckpoint{
+	{0, common.HexToHash("0x2c8127f13d50434052128a88c9c9f79a27d44a1145e51f6fd250b6e247369e99")}, //genesis; scopes the checkpoints to mainnet
+	{100, common.HexToHash("0x859c77e69e57d5a41fbfdc586a0cb1ce68aafb3573d77d69392e137047207c69")},
+	{1000, common.HexToHash("0x21b023efa2f12b2ae66e7e095c3df803b6eeba013ae4b382d9bef8d7df5e2978")},
+	{10000, common.HexToHash("0x52caa8c4aa7427336ef3a12236ada2ed9ad10e44c50a347d45189d8b2c2a0dc7")},
+	{100000, common.HexToHash("0x61179ec9a6219cd4095318b3aeff68e386b4776d6a56d05ec50cdb741f2d15d1")},
+	{1000000, common.HexToHash("0x0d3c8a4caadc1960d0e9177fa0da40fab832004e1d7b361bc4847a02e08ed888")},
+	//Block containing the last conversion txn (0xaa415c871e4e36cd49fec37c7bed3a01e18c9984765fa58554430f8211c1eb03,
+	//April 14th, 2025, 3:48:06 PM UTC); pins the converted balances.
+	{2143470, common.HexToHash("0xd74a433e4a1c09a9c955a6bbee34e57b410285e4db65cefc22658fc06015478b")},
+	//ConversionTxnLastBlockNumber (last conversion block + 10).
+	{2143480, common.HexToHash("0x3af0f81f2379132daf3302a292b0e606dda20122310ccec2c23f1947b1bfd159")},
+	{5000000, common.HexToHash("0x4a245e676693c8dd340ef3caf1cc07573989b1c223726a8fa898d0549b6c2b5b")},
+}
+
+// GetBlockCheckpoint returns the published hash for number, if it is a checkpoint height.
+func GetBlockCheckpoint(number uint64) (common.Hash, bool) {
+	for _, cp := range DefaultConfig.BlockCheckpoints {
+		if cp.Number == number {
+			return cp.Hash, true
+		}
+	}
+	return common.Hash{}, false
 }
 
 var mainnetPosConfig = ProofOfStakeConfig{
@@ -444,6 +483,7 @@ var MainnetConfig = &Config{
 	// The last block number is set 10 blocks after it; conversion txns in later blocks are rejected.
 	ConversionTxnLastBlockNumber: uint64(2143480),
 	KemSwitchTime:                int64(1799229600), //Jan 06, 2027 10:00:00 AM UTC
+	BlockCheckpoints:             mainnetBlockCheckpoints,
 }
 
 var DevnetConfig = &Config{
